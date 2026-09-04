@@ -1,0 +1,96 @@
+5. categorical x categorical
+
+- vendor_id, month:
+with dummy as (select
+*,
+DATE_TRUNC('month', pickup_datetime) AS month
+from nyc_taxi.trips_clean)
+
+select 
+vendor_id, month,
+count(*) as cnt,
+round(avg(passenger_count), 2) as mean_passenger_cnt,
+percentile_cont(0.5) within group (order by trip_duration) as median_duration,
+round(avg(trip_duration), 2) as mean_duration
+from dummy
+group by vendor_id, month;
+
+====================================================
+- vendor_id, dow:
+with dummy as (select
+*,
+DATE_PART('DOW', pickup_datetime) AS DOW
+from nyc_taxi.trips_clean)
+
+select 
+vendor_id, DOW,
+count(*) as cnt,
+round(avg(passenger_count), 2) as mean_passenger_cnt,
+percentile_cont(0.5) within group (order by trip_duration) as median_duration,
+round(avg(trip_duration), 2) as mean_duration
+from dummy
+group by vendor_id, DOW;
+
+====================================================
+- vendor_id, hour :
+with dummy as (select
+*,
+DATE_PART('hour', pickup_datetime) AS hour
+from nyc_taxi.trips_clean)
+
+select 
+vendor_id, hour,
+count(*) as cnt,
+round(avg(passenger_count), 2) as mean_passenger_cnt,
+percentile_cont(0.5) within group (order by trip_duration) as median_duration,
+round(avg(trip_duration), 2) as mean_duration
+from dummy
+group by vendor_id, hour;
+
+====================================================
+- vendor_id, passenger_cnt:
+select 
+vendor_id, passenger_count,
+count(*) as cnt,
+percentile_cont(0.5) within group (order by trip_duration) as median_duration,
+round(avg(trip_duration), 2) as mean_duration
+from nyc_taxi.trips_clean
+group by vendor_id, passenger_count;
+# vendor_id 2에 비해서  vendor_id 1이 1인 승객을 태운 데이터가 약 66973개 더 많은 편이며, vendor_id 2의 경우 5명 이상, 6명 이하 승객을 태웠던 데이터 수가 vendor_id 1에 비해 약 124618개 많다. vendor_id 2는 대형 택시일 것으로 추측 된다. 
+# vendor_id 1 운행 데이터 대부분 승객 수 구간에서 vendor_id 2 보다 평균적으로 운행 시간이 길다. 특히 vendor_id 1 x 승객 6명의 경우 평균 운행 시간이 약 1144초로 매우 높은 편이다. 
+# vendor_id 자체적으로 trip_duration 예측에 주는 영향이 적을 수 있으나, passenger_count (승객 수)와 교호작용으로 인해 예측에 주는 영향력이 클 수 있다. 
+
+====================================================
+- passenger_cnt, month
+with dummy as (select
+*, date_part('month', pickup_datetime) as month
+from nyc_taxi.trips_clean
+where passenger_count <= 6)
+
+select 
+passenger_count, month,
+count(*) as cnt,
+percentile_cont(0.5) within group (order by trip_duration) as median_duration,
+round(avg(trip_duration), 2) as mean_duration
+from dummy
+group by passenger_count, month;
+
+====================================================
+- passenger_cnt, days of week
+with dummy as (select
+*, date_part('dow', pickup_datetime) as dow
+from nyc_taxi.trips_clean
+where passenger_count <= 6)
+
+select 
+passenger_count, dow,
+count(*) as cnt,
+percentile_cont(0.5) within group (order by trip_duration) as median_duration,
+round(avg(trip_duration), 2) as mean_duration
+from dummy
+group by passenger_count, dow;
+
+결론: 현재 까지 운행시간을 타겟변수로 하는 모델 예측에 다른 범주형 변수와 교호작용을 통해서 영향력을 행사할 것 같은 피쳐는 vendor_id (벤더 아이디) x passenger_cnt (승객 수)
+
+
+

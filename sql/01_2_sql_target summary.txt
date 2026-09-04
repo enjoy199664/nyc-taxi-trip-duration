@@ -1,0 +1,16 @@
+2. target summary 
+
+select
+min(passenger_count) as min_passenger,
+max(passenger_count) as max_passenger,
+min(trip_duration) as min,
+percentile_cont(0.25) within group (order by trip_duration) as q25,
+percentile_cont(0.5) within group (order by trip_duration) as q05,
+round(avg(trip_duration), 2) as mean_duration,
+percentile_cont(0.75) within group (order by trip_duration) as q75,
+max(trip_duration) as max,
+round(stddev(trip_duration), 2) as std_duration
+from nyc_taxi.trips
+
+# 최고 운행 시간이 3526282초 = 58771분 = 약 979시간 = 40일 (명백한 이상치 (극단치)). 추가 확인 결과 3시간 = 10800초를 넘는 행이 약 2112개. 
+# 중간값 662초, 평균값 959.49초로 일부 극단치로 인해서 평균값이 끌어올려진 경우이다. 시간 변동성 (standard deviation)은 무려 5237.43초. 극단치 해결이 필요하다

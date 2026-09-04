@@ -1,0 +1,43 @@
+6. create final model table before move to python 
+
+
+drop table if exists nyc_taxi.trips_final;
+
+create table nyc_taxi.trips_final as 
+select 
+*,
+date_trunc('month', pickup_datetime) as pickup_year_month,
+date_part('month', pickup_datetime) as pickup_month,
+date_part('dow', pickup_datetime) as pickup_dow,
+date_part('hour', pickup_datetime) as pickup_hour,
+
+case when date_part('dow', pickup_datetime) in (0,6) then 1
+else 0
+end as is_weekend,
+
+case when date_part('dow', pickup_datetime) = 4 then 1 
+else 0
+end as is_thursday,
+
+case when date_part('hour', pickup_datetime) >= 13 and 
+date_part('hour', pickup_datetime) <= 17 then 1 
+else 0
+end as is_busy_time,
+
+sin(2 * pi() * date_part('month', pickup_datetime) / 12) as sin_month,
+cos(2 * pi() * date_part('month', pickup_datetime) / 12) as cos_month,
+
+sin(2 * pi() * date_part('dow', pickup_datetime) / 7) as sin_dow,
+cos(2 * pi() * date_part('dow', pickup_datetime) / 7) as cos_dow,
+
+sin(2 * pi() * date_part('hour', pickup_datetime) / 24) as sin_hour,
+cos(2 * pi() * date_part('hour', pickup_datetime) / 24) as cos_hour
+
+from nyc_taxi.trips_clean
+where passenger_count not in (8,9)
+
+# 픽업 월, 요일, 시간대, 주말여부 피쳐 추가
+# 픽업 월, 요일, 시간대 harmonic 화 -> 새벽 12시와 1시가 가까움을 표현
+# 바쁜 시간대를 알려주는 피쳐 추가 (점심 13시 ~ 저녁 17시)
+# 평균 운행 시간이 제일 긴 요일 (목요일)을 알려주는 피쳐를 추가
+# 승객 수 8명 ~ 9명 데이터 제외 

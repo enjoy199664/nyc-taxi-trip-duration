@@ -1,0 +1,17 @@
+3. clean 테이블 형성
+drop table if exists nyc_taxi.trips_clean;
+
+create table nyc_taxi.trips_clean as 
+SELECT *
+FROM nyc_taxi.trips
+WHERE vendor_id > 0
+  AND passenger_count > 0
+  AND trip_duration BETWEEN 60 AND 10800
+  AND pickup_latitude   BETWEEN 40.4 AND 41.0
+  AND dropoff_latitude  BETWEEN 40.4 AND 41.0
+  AND pickup_longitude  BETWEEN -74.3 AND -73.6
+  AND dropoff_longitude BETWEEN -74.3 AND -73.6
+  AND EXTRACT(EPOCH FROM (dropoff_datetime - pickup_datetime)) = trip_duration; 
+
+# clean 테이블: 승객 수 1명 이상, 양수 운행 시간 1분 이상 3시간 이하, 위치 기준은 뉴욕 범위 내, 시간피쳐로 추려낸 실제 운행시간과 trip_duration (운행시간피쳐, 타겟)이 같은 행만 필터링
+# 데이터 전처리 이후 운행 시간 중간값 665초, 평균 840.94초, 표준편차 655.99초, 최고 운행시간 10731초 (약 3시간)으로 시간의 변동 (표준편차)가 비교적 완화되었다. 하지만 여전히 평균이 중간값보다 앞서 있기 때문에, 모델에 집어넣기 전 로그변환을 통해서 이상치를 완화할 필요가 있다.

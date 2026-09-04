@@ -1,0 +1,60 @@
+1. 데이터 품질 
+
+
+- 결측치: 
+SELECT 
+    COUNT(CASE WHEN id IS NULL THEN 1 END)                AS null_id,
+    COUNT(CASE WHEN vendor_id IS NULL THEN 1 END)         AS null_vendor_id,
+    COUNT(CASE WHEN pickup_datetime IS NULL THEN 1 END)   AS null_pickup_datetime,
+    COUNT(CASE WHEN dropoff_datetime IS NULL THEN 1 END)  AS null_dropoff_datetime,
+    COUNT(CASE WHEN passenger_count IS NULL THEN 1 END)   AS null_passenger_count,
+    COUNT(CASE WHEN pickup_longitude IS NULL THEN 1 END)  AS null_pickup_longitude,
+    COUNT(CASE WHEN pickup_latitude IS NULL THEN 1 END)   AS null_pickup_latitude,
+    COUNT(CASE WHEN dropoff_longitude IS NULL THEN 1 END) AS null_dropoff_longitude,
+    COUNT(CASE WHEN dropoff_latitude IS NULL THEN 1 END)  AS null_dropoff_latitude,
+    COUNT(CASE WHEN store_and_fwd_flag IS NULL THEN 1 END) AS null_store_and_fwd_flag,
+    COUNT(CASE WHEN trip_duration IS NULL THEN 1 END)     AS null_trip_duration
+FROM nyc_taxi.trips;
+
+
+- 이상치: 
+select 
+*
+from nyc_taxi.trips
+where vendor_id <= 0 
+or passenger_count <= 0 
+or trip_duration <= 10
+
+
+
+- 좌표 이상치(뉴욕시 좌표 범위 이탈 확인)
+SELECT
+    COUNT(*) AS total_rows,
+    
+    -- 위도 범위 이탈 (NYC: 40.4 ~ 41.0)
+    COUNT(CASE WHEN pickup_latitude  NOT BETWEEN 40.4 AND 41.0 THEN 1 END) AS bad_pickup_lat,
+    COUNT(CASE WHEN dropoff_latitude NOT BETWEEN 40.4 AND 41.0 THEN 1 END) AS bad_dropoff_lat,
+    
+    -- 경도 범위 이탈 (NYC: -74.3 ~ -73.6)
+    COUNT(CASE WHEN pickup_longitude  NOT BETWEEN -74.3 AND -73.6 THEN 1 END) AS bad_pickup_lng,
+    COUNT(CASE WHEN dropoff_longitude NOT BETWEEN -74.3 AND -73.6 THEN 1 END) AS bad_dropoff_lng,
+    
+    -- (0, 0) 좌표 — 가장 흔한 오류값
+    COUNT(CASE WHEN pickup_latitude = 0 OR pickup_longitude = 0 THEN 1 END)  AS zero_pickup_coord,
+    COUNT(CASE WHEN dropoff_latitude = 0 OR dropoff_longitude = 0 THEN 1 END) AS zero_dropoff_coord
+
+FROM nyc_taxi.trips;
+
+
+- 중복행 개수
+SELECT 
+    COUNT(*)                            AS total_rows,
+    (SELECT COUNT(*) FROM (SELECT DISTINCT * FROM nyc_taxi.trips) t) AS distinct_rows
+FROM nyc_taxi.trips;
+# 중복행 없음
+
+================================================================================
+# 결측치 없음
+# passenger_count (승객 수)가 0인 행이 60개, 1분 이하 운행 8795개 
+# 전체 1,458,644개 행 중에서 승객 픽업 / 드랍 위도 범위 이탈 (106개 , 291개),  승객 픽업 / 드랍 경도 범위 이탈 (138개, 405개)
+# 중복행 없음

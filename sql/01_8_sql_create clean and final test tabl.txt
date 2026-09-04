@@ -1,0 +1,44 @@
+8. create clean and final test table
+
+drop table if exists nyc_taxi.trips_test_final;
+
+create table nyc_taxi.trips_test_final as 
+with dummy as (SELECT *
+from nyc_taxi.trips_test
+WHERE vendor_id > 0
+  AND passenger_count > 0
+  AND pickup_latitude   BETWEEN 40.4 AND 41.0
+  AND dropoff_latitude  BETWEEN 40.4 AND 41.0
+  AND pickup_longitude  BETWEEN -74.3 AND -73.6
+  AND dropoff_longitude BETWEEN -74.3 AND -73.6)
+  
+select 
+*,
+date_trunc('month', pickup_datetime) as pickup_year_month,
+date_part('month', pickup_datetime) as pickup_month,
+date_part('dow', pickup_datetime) as pickup_dow,
+date_part('hour', pickup_datetime) as pickup_hour,
+
+case when date_part('dow', pickup_datetime) in (0,6) then 1
+else 0
+end as is_weekend,
+
+case when date_part('dow', pickup_datetime) = 4 then 1 
+else 0
+end as is_thursday,
+
+case when date_part('hour', pickup_datetime) >= 13 and 
+date_part('hour', pickup_datetime) <= 17 then 1 
+else 0
+end as is_busy_time,
+
+sin(2 * pi() * date_part('month', pickup_datetime) / 12) as sin_month,
+cos(2 * pi() * date_part('month', pickup_datetime) / 12) as cos_month,
+
+sin(2 * pi() * date_part('dow', pickup_datetime) / 7) as sin_dow,
+cos(2 * pi() * date_part('dow', pickup_datetime) / 7) as cos_dow,
+
+sin(2 * pi() * date_part('hour', pickup_datetime) / 24) as sin_hour,
+cos(2 * pi() * date_part('hour', pickup_datetime) / 24) as cos_hour
+
+from dummy 
