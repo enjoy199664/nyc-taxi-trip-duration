@@ -22,6 +22,8 @@
 **NYC Taxi Trip Duration** (뉴욕 택시 소요시간 예측 데이터, 타겟변수: trip\_duration)
 관측 기간: 2016-01 \~ 2016-06
 
+- 링크: 'https://www.kaggle.com/competitions/nyc-taxi-trip-duration'
+
 ## 사용 도구
 
 PostgreSQL, Python, Google Colab (딥러닝용)
